@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logistics Management Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans">
+
+    <div class="flex min-h-screen">
+        <!-- Sidebar Navigation -->
+        <aside class="w-64 bg-gray-800 text-gray-200 p-4 flex-shrink-0">
+            <div class="flex items-center mb-8">
+                <i class="fas fa-dolly text-2xl text-blue-400"></i>
+                <h1 class="text-xl font-bold ml-3">Logistics Hub</h1>
+            </div>
+            <nav id="main-nav" class="space-y-2">
+                <a href="#" data-page="dashboard" class="nav-link flex items-center px-4 py-2.5 rounded-lg">
+                    <i class="fas fa-tachometer-alt w-6 text-center"></i>
+                    <span class="ml-3">Dashboard</span>
+                </a>
+                <a href="#" data-page="all-shipments" class="nav-link flex items-center px-4 py-2.5 rounded-lg">
+                    <i class="fas fa-truck-loading w-6 text-center"></i>
+                    <span class="ml-3">All Shipments</span>
+                </a>
+                <a href="#" data-page="user-management" class="nav-link flex items-center px-4 py-2.5 rounded-lg">
+                    <i class="fas fa-user-cog w-6 text-center"></i>
+                    <span class="ml-3">User Management</span>
+                </a>
+                 <a href="#" data-page="reports" class="nav-link flex items-center px-4 py-2.5 rounded-lg">
+                    <i class="fas fa-file-alt w-6 text-center"></i>
+                    <span class="ml-3">Reports</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 bg-gray-50">
+            <!-- Dashboard Page -->
+            <div id="dashboard-page" class="page-content container mx-auto p-4 md:p-8">
+                <header class="mb-8">
+                    <h1 class="text-3xl font-bold text-gray-900">Logistics Dashboard</h1>
+                    <p class="text-gray-500 mt-1">Live overview of all shipment operations.</p>
+                </header>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm transition-transform duration-200 ease-in-out hover:-translate-y-1 hover:shadow-lg">
+                        <h2 class="text-gray-500 text-sm font-medium">Total Shipments</h2>
+                        <p id="total-shipments" class="text-3xl font-bold text-blue-600 mt-2">0</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm transition-transform duration-200 ease-in-out hover:-translate-y-1 hover:shadow-lg">
+                        <h2 class="text-gray-500 text-sm font-medium">Shipments In Transit</h2>
+                        <p id="in-transit" class="text-3xl font-bold text-purple-600 mt-2">0</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm transition-transform duration-200 ease-in-out hover:-translate-y-1 hover:shadow-lg">
+                        <h2 class="text-gray-500 text-sm font-medium">Total Volume (CBM)</h2>
+                        <p id="total-cbm" class="text-3xl font-bold text-green-600 mt-2">0</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm transition-transform duration-200 ease-in-out hover:-translate-y-1 hover:shadow-lg">
+                        <h2 class="text-gray-500 text-sm font-medium">Shipments Arrived</h2>
+                        <p id="shipments-arrived" class="text-3xl font-bold text-yellow-600 mt-2">0</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+                    <div class="lg:col-span-2 bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                        <h3 class="text-lg font-semibold mb-4">Shipment Status Overview</h3>
+                        <div class="h-80 flex items-center justify-center">
+                            <canvas id="shipmentStatusChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-1 bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                        <h3 class="text-lg font-semibold mb-4">Upcoming Arrivals (ETA)</h3>
+                        <div id="upcoming-arrivals-list" class="space-y-3"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- All Shipments Page -->
+            <div id="all-shipments-page" class="page-content container mx-auto p-4 md:p-8 hidden">
+                 <header class="mb-8">
+                    <h1 class="text-3xl font-bold text-gray-900">All Shipments</h1>
+                    <p class="text-gray-500 mt-1">Manage and track all shipments.</p>
+                </header>
+                <div class="bg-white p-4 md:p-6 rounded-xl border border-gray-200 shadow-sm">
+                    <div class="flex flex-col md:flex-row justify-between items-center mb-4 gap-4">
+                        <h3 class="text-lg font-semibold">Shipment Records</h3>
+                        <div class="flex items-center gap-4 w-full md:w-auto">
+                            <input type="text" id="searchInput" class="w-full md:w-64 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Search shipments...">
+                            <button id="newShipmentBtn" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-700 transition-colors flex items-center gap-2">
+                                <i class="fas fa-plus"></i>
+                                New Shipment
+                            </button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="text-xs text-gray-500 uppercase bg-gray-50">
+                                <tr>
+                                    <th class="p-3">No</th>
+                                    <th class="p-3">Code WH</th>
+                                    <th class="p-3">Customer Name</th>
+                                    <th class="p-3">Date In WH</th>
+                                    <th class="p-3">ETD</th>
+                                    <th class="p-3">ETA</th>
+                                    <th class="p-3">Transport</th>
+                                    <th class="p-3">Remark</th>
+                                    <th class="p-3 text-center">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="shipmentsTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="flex justify-between items-center mt-4">
+                        <button id="prevPageBtn" class="bg-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-400 disabled:opacity-50 disabled:cursor-not-allowed">Previous</button>
+                        <span id="pageIndicator" class="text-sm font-semibold">Page 1 of 1</span>
+                        <button id="nextPageBtn" class="bg-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-400 disabled:opacity-50 disabled:cursor-not-allowed">Next</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- User Management Page -->
+            <div id="user-management-page" class="page-content container mx-auto p-4 md:p-8 hidden">
+                <header class="mb-8">
+                    <h1 class="text-3xl font-bold text-gray-900">User Management</h1>
+                    <p class="text-gray-500 mt-1">Add, edit, and remove system users.</p>
+                </header>
+                <div class="bg-white p-4 md:p-6 rounded-xl border border-gray-200 shadow-sm">
+                    <div class="flex flex-col md:flex-row justify-between items-center mb-4 gap-4">
+                        <h3 class="text-lg font-semibold">User Accounts</h3>
+                        <div class="flex items-center gap-4 w-full md:w-auto">
+                            <input type="text" id="userSearchInput" class="w-full md:w-64 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Search users...">
+                            <button id="newUserBtn" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-700 transition-colors flex items-center gap-2">
+                                <i class="fas fa-user-plus"></i>
+                                New User
+                            </button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="text-xs text-gray-500 uppercase bg-gray-50">
+                                <tr>
+                                    <th class="p-3">Name</th>
+                                    <th class="p-3">Email</th>
+                                    <th class="p-3">Role</th>
+                                    <th class="p-3">Last Login</th>
+                                    <th class="p-3 text-center">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reports Page -->
+            <div id="reports-page" class="page-content container mx-auto p-4 md:p-8 hidden">
+                <header class="mb-8">
+                    <h1 class="text-3xl font-bold text-gray-900">Reports</h1>
+                    <p class="text-gray-500 mt-1">Generate and view system reports.</p>
+                </header>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Report Card 1 -->
+                    <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm flex flex-col">
+                        <div class="flex-grow">
+                            <i class="fas fa-shipping-fast text-3xl text-blue-500 mb-4"></i>
+                            <h3 class="text-lg font-semibold mb-2">Shipment by Transport</h3>
+                            <p class="text-sm text-gray-600">A summary of shipments categorized by transport type (Sea, Air, Land).</p>
+                        </div>
+                        <button class="mt-6 bg-gray-200 text-gray-800 font-semibold py-2 rounded-lg hover:bg-gray-300 transition-colors w-full">Generate Report</button>
+                    </div>
+                    <!-- Report Card 2 -->
+                    <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm flex flex-col">
+                        <div class="flex-grow">
+                            <i class="fas fa-chart-line text-3xl text-green-500 mb-4"></i>
+                            <h3 class="text-lg font-semibold mb-2">Monthly Performance</h3>
+                            <p class="text-sm text-gray-600">View total shipments, CBM, and GWS for a selected month.</p>
+                        </div>
+                        <button class="mt-6 bg-gray-200 text-gray-800 font-semibold py-2 rounded-lg hover:bg-gray-300 transition-colors w-full">Generate Report</button>
+                    </div>
+                    <!-- Report Card 3 -->
+                    <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm flex flex-col">
+                        <div class="flex-grow">
+                            <i class="fas fa-users text-3xl text-purple-500 mb-4"></i>
+                            <h3 class="text-lg font-semibold mb-2">Customer Activity</h3>
+                            <p class="text-sm text-gray-600">See a list of all shipments for a specific customer.</p>
+                        </div>
+                        <button class="mt-6 bg-gray-200 text-gray-800 font-semibold py-2 rounded-lg hover:bg-gray-300 transition-colors w-full">Generate Report</button>
+                    </div>
+                     <!-- Report Card 4 -->
+                    <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm flex flex-col">
+                        <div class="flex-grow">
+                            <i class="fas fa-file-csv text-3xl text-yellow-500 mb-4"></i>
+                            <h3 class="text-lg font-semibold mb-2">Full Data Export</h3>
+                            <p class="text-sm text-gray-600">Export the complete shipment list to a CSV file for offline analysis.</p>
+                        </div>
+                        <button class="mt-6 bg-gray-200 text-gray-800 font-semibold py-2 rounded-lg hover:bg-gray-300 transition-colors w-full">Export CSV</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add/Edit Shipment Modal -->
+    <div id="shipmentModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50 overflow-y-auto p-4">
+        <div class="bg-white rounded-lg shadow-xl p-8 w-full max-w-2xl my-8">
+            <h2 id="modalTitle" class="text-2xl font-bold mb-6">New Shipment</h2>
+            <form id="shipmentForm">
+                <input type="hidden" id="shipmentId">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                    <div><label for="customerName" class="block text-sm font-medium text-gray-700">Customer Name</label><input type="text" id="customerName" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" required></div>
+                    <div><label for="codeWH" class="block text-sm font-medium text-gray-700">Code WH</label><input type="text" id="codeWH" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" required></div>
+                    <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div><label for="cbm" class="block text-sm font-medium text-gray-700">CBM</label><input type="number" step="0.001" id="cbm" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" required></div>
+                        <div><label for="gws" class="block text-sm font-medium text-gray-700">GWS (kg)</label><input type="number" step="0.01" id="gws" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" required></div>
+                        <div><label for="qty" class="block text-sm font-medium text-gray-700">QTY</label><input type="text" id="qty" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" required></div>
+                    </div>
+                    <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div><label for="dateInWH" class="block text-sm font-medium text-gray-700">Date In WH</label><input type="date" id="dateInWH" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" required></div>
+                        <div><label for="etd" class="block text-sm font-medium text-gray-700">ETD</label><input type="date" id="etd" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" required></div>
+                        <div><label for="eta" class="block text-sm font-medium text-gray-700">ETA</label><input type="date" id="eta" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" required></div>
+                    </div>
+                    <div><label for="transportType" class="block text-sm font-medium text-gray-700">Transport Type</label><select id="transportType" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"><option>Sea</option><option>Air</option><option>Land</option></select></div>
+                    <div class="md:col-span-2"><label for="remark" class="block text-sm font-medium text-gray-700">Remark</label><textarea id="remark" rows="3" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"></textarea></div>
+                </div>
+                <div class="mt-8 flex justify-end gap-4"><button type="button" id="cancelBtn" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-300">Cancel</button><button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">Save Shipment</button></div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Add/Edit User Modal -->
+    <div id="userModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50 p-4">
+        <div class="bg-white rounded-lg shadow-xl p-8 w-full max-w-md">
+            <h2 id="userModalTitle" class="text-2xl font-bold mb-6">New User</h2>
+            <form id="userForm">
+                <input type="hidden" id="userId">
+                <div class="space-y-4">
+                    <div><label for="userName" class="block text-sm font-medium text-gray-700">Full Name</label><input type="text" id="userName" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" required></div>
+                    <div><label for="userEmail" class="block text-sm font-medium text-gray-700">Email Address</label><input type="email" id="userEmail" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" required></div>
+                    <div><label for="userRole" class="block text-sm font-medium text-gray-700">Role</label><select id="userRole" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"><option>Administrator</option><option>Manager</option><option>Staff</option></select></div>
+                </div>
+                <div class="mt-8 flex justify-end gap-4"><button type="button" id="userCancelBtn" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-300">Cancel</button><button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">Save User</button></div>
+            </form>
+        </div>
+    </div>
+
+
+    <script>
+        // --- DATA ---
+        let shipmentData = [
+            { no: 1, id: 1, dateInWH: '2024-11-18', customerName: 'Ngoun Chandarith', cbm: 8.237, gws: 4993, qty: '7 Pallets', etd: '2024-11-22', eta: '2024-12-07', transportType: 'Sea', codeWH: 'YC1000107078', remark: 'ឃ្លាំង VG' },
+            { no: 2, id: 2, dateInWH: '2025-07-20', customerName: 'Global Exports', cbm: 15.5, gws: 3200, qty: '12 Crates', etd: '2025-08-15', eta: '2025-09-01', transportType: 'Air', codeWH: 'AE2001998124', remark: 'Fragile' },
+            { no: 3, id: 3, dateInWH: '2025-08-01', customerName: 'ABC Imports', cbm: 22.0, gws: 5100, qty: '150 Boxes', etd: '2025-08-10', eta: '2025-08-25', transportType: 'Sea', codeWH: 'FR2001998123', remark: '' },
+            { no: 4, id: 4, dateInWH: '2025-08-05', customerName: 'Tech Solutions', cbm: 5.8, gws: 7800, qty: '4 Skids', etd: '2025-09-05', eta: '2025-09-10', transportType: 'Air', codeWH: 'DE4001875541', remark: 'Urgent' },
+            { no: 5, id: 5, dateInWH: '2025-06-10', customerName: 'Home Goods Inc.', cbm: 45.3, gws: 8500, qty: '1 Container', etd: '2025-06-20', eta: '2025-07-15', transportType: 'Sea', codeWH: 'US5110783345', remark: 'Past due' },
+            { no: 6, id: 6, dateInWH: '2025-08-11', customerName: 'Express Parts', cbm: 2.1, gws: 450, qty: '20 Boxes', etd: '2025-08-12', eta: '2025-08-13', transportType: 'Air', codeWH: 'SG88923411', remark: '' },
+            { no: 7, id: 7, dateInWH: '2025-08-12', customerName: 'Cambodia Retail', cbm: 30.5, gws: 6200, qty: '5 Pallets', etd: '2025-08-20', eta: '2025-09-15', transportType: 'Sea', codeWH: 'KH12345678', remark: '' },
+            { no: 8, id: 8, dateInWH: '2025-08-13', customerName: 'Factory Supplies', cbm: 12.0, gws: 9500, qty: '2 Machines', etd: '2025-08-18', eta: '2025-08-22', transportType: 'Land', codeWH: 'TH98765432', remark: 'Handle with care' },
+            { no: 9, id: 9, dateInWH: '2025-08-14', customerName: 'Pharma Co.', cbm: 7.2, gws: 1200, qty: '100 Boxes', etd: '2025-08-15', eta: '2025-08-16', transportType: 'Air', codeWH: 'IN55443322', remark: 'Refrigerate' },
+            { no: 10, id: 10, dateInWH: '2025-08-15', customerName: 'Agri Exports', cbm: 55.0, gws: 15000, qty: '1 Container', etd: '2025-08-25', eta: '2025-09-20', transportType: 'Sea', codeWH: 'VN11223344', remark: '' },
+            { no: 11, id: 11, dateInWH: '2025-08-16', customerName: 'Royal Garments', cbm: 18.0, gws: 3500, qty: '300 Rolls', etd: '2025-08-20', eta: '2025-09-05', transportType: 'Sea', codeWH: 'BD55667788', remark: '' },
+            { no: 12, id: 12, dateInWH: '2025-08-17', customerName: 'Tech Solutions', cbm: 1.5, gws: 250, qty: '5 Boxes', etd: '2025-08-18', eta: '2025-08-19', transportType: 'Air', codeWH: 'DE4001875542', remark: 'Priority' },
+        ];
+        let userData = [
+            { id: 1, name: 'Admin User', email: 'admin@logistics.com', role: 'Administrator', lastLogin: '2025-08-10' },
+            { id: 2, name: 'Sok Chea', email: 'sok.chea@logistics.com', role: 'Manager', lastLogin: '2025-08-09' },
+            { id: 3, name: 'Chan Dara', email: 'chan.dara@logistics.com', role: 'Staff', lastLogin: '2025-08-10' },
+            { id: 4, name: 'Nita', email: 'nita@logistics.com', role: 'Staff', lastLogin: '2025-08-08' },
+        ];
+
+        let shipmentChart = null;
+        let currentPage = 1;
+        const rowsPerPage = 10;
+
+        // --- UTILITY FUNCTIONS ---
+        function parseDate(dateStr) { return new Date(dateStr + 'T00:00:00Z'); }
+        function getStatus(etdStr, etaStr) {
+            const today = new Date('2025-08-10T00:00:00Z');
+            const etd = parseDate(etdStr);
+            const eta = parseDate(etaStr);
+            if (eta < today) return 'Arrived';
+            if (etd < today && eta >= today) return 'In Transit';
+            if (etd >= today) return 'In Warehouse';
+            return 'Scheduled';
+        }
+        function formatDate(dateStr) {
+            if (!dateStr) return 'N/A';
+            const [year, month, day] = dateStr.split('-');
+            return `${day}.${month}.${year.slice(2)}`;
+        }
+
+        // --- RENDER FUNCTIONS ---
+        function renderAll() {
+            renderShipmentPage();
+            renderUserPage();
+            updateKPIs(shipmentData);
+            renderShipmentStatusChart(shipmentData);
+            renderUpcomingArrivals(shipmentData);
+        }
+
+        function renderShipmentPage() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const filteredData = shipmentData.filter(item =>
+                item.customerName.toLowerCase().includes(searchTerm) ||
+                item.codeWH.toLowerCase().includes(searchTerm) ||
+                item.remark.toLowerCase().includes(searchTerm)
+            );
+            renderShipmentsTable(filteredData);
+        }
+
+        function renderUserPage() {
+            const searchTerm = document.getElementById('userSearchInput').value.toLowerCase();
+            const filteredData = userData.filter(user =>
+                user.name.toLowerCase().includes(searchTerm) ||
+                user.email.toLowerCase().includes(searchTerm)
+            );
+            renderUsersTable(filteredData);
+        }
+
+        function renderShipmentsTable(data) {
+            const tableBody = document.getElementById('shipmentsTableBody');
+            tableBody.innerHTML = '';
+            const totalPages = Math.ceil(data.length / rowsPerPage);
+            if (currentPage > totalPages) currentPage = totalPages > 0 ? totalPages : 1;
+            const paginatedData = data.slice((currentPage - 1) * rowsPerPage, currentPage * rowsPerPage);
+            if (paginatedData.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="9" class="p-4 text-center text-gray-500">No shipments found.</td></tr>`;
+            } else {
+                paginatedData.forEach(shipment => {
+                    tableBody.innerHTML += `<tr class="border-b border-gray-200 hover:bg-gray-50"><td class="p-3 font-medium">${shipment.no}</td><td class="p-3 font-mono text-blue-600 font-semibold">${shipment.codeWH}</td><td class="p-3">${shipment.customerName}</td><td class="p-3">${formatDate(shipment.dateInWH)}</td><td class="p-3">${formatDate(shipment.etd)}</td><td class="p-3">${formatDate(shipment.eta)}</td><td class="p-3">${shipment.transportType}</td><td class="p-3 text-gray-600">${shipment.remark}</td><td class="p-3 text-center"><button onclick="showModal(${shipment.id})" class="text-blue-600 hover:text-blue-800 p-1"><i class="fas fa-edit"></i></button><button onclick="deleteShipment(${shipment.id})" class="text-red-600 hover:text-red-800 p-1"><i class="fas fa-trash"></i></button></td></tr>`;
+                });
+            }
+            updatePaginationControls(data.length);
+        }
+        
+        function renderUsersTable(data) {
+            const tableBody = document.getElementById('usersTableBody');
+            tableBody.innerHTML = '';
+            if (data.length === 0) {
+                 tableBody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-gray-500">No users found.</td></tr>`;
+            } else {
+                data.forEach(user => {
+                    tableBody.innerHTML += `<tr class="border-b border-gray-200 hover:bg-gray-50"><td class="p-3 font-semibold">${user.name}</td><td class="p-3">${user.email}</td><td class="p-3">${user.role}</td><td class="p-3">${formatDate(user.lastLogin)}</td><td class="p-3 text-center"><button onclick="showUserModal(${user.id})" class="text-blue-600 hover:text-blue-800 p-1"><i class="fas fa-edit"></i></button><button onclick="deleteUser(${user.id})" class="text-red-600 hover:text-red-800 p-1"><i class="fas fa-trash"></i></button></td></tr>`;
+                });
+            }
+        }
+
+        function updatePaginationControls(totalRows) {
+            const totalPages = Math.ceil(totalRows / rowsPerPage);
+            document.getElementById('pageIndicator').textContent = `Page ${currentPage} of ${totalPages > 0 ? totalPages : 1}`;
+            document.getElementById('prevPageBtn').disabled = currentPage === 1;
+            document.getElementById('nextPageBtn').disabled = currentPage === totalPages || totalPages === 0;
+        }
+
+        function updateKPIs(data) {
+            document.getElementById('total-shipments').textContent = data.length;
+            document.getElementById('in-transit').textContent = data.filter(s => getStatus(s.etd, s.eta) === 'In Transit').length;
+            document.getElementById('total-cbm').textContent = data.reduce((sum, s) => sum + s.cbm, 0).toFixed(2);
+            document.getElementById('shipments-arrived').textContent = data.filter(s => getStatus(s.etd, s.eta) === 'Arrived').length;
+        }
+        
+        function renderUpcomingArrivals(data) {
+            const list = document.getElementById('upcoming-arrivals-list');
+            list.innerHTML = '';
+            const today = new Date('2025-08-10T00:00:00Z');
+            const upcoming = data.filter(s => parseDate(s.eta) >= today).sort((a,b) => parseDate(a.eta) - parseDate(b.eta)).slice(0, 5);
+            if(upcoming.length === 0) {
+                list.innerHTML = `<p class="text-gray-500 text-center p-4">No upcoming arrivals.</p>`;
+            } else {
+                upcoming.forEach(shipment => {
+                    list.innerHTML += `<div class="flex items-start gap-4 p-3 rounded-lg bg-gray-50 border border-gray-200"><i class="fas fa-plane-arrival text-xl mt-1 text-green-500"></i><div><p class="font-semibold text-gray-800">${shipment.codeWH}</p><p class="text-sm text-gray-500">Customer: ${shipment.customerName}</p><p class="text-xs text-gray-500">Arriving: ${formatDate(shipment.eta)}</p></div></div>`;
+                });
+            }
+        }
+
+        function renderShipmentStatusChart(data) {
+            const ctx = document.getElementById('shipmentStatusChart').getContext('2d');
+            if(shipmentChart) shipmentChart.destroy();
+            const statuses = { 'In Warehouse': 0, 'In Transit': 0, 'Arrived': 0 };
+            data.forEach(item => {
+                const status = getStatus(item.etd, item.eta);
+                if (statuses.hasOwnProperty(status)) statuses[status]++;
+            });
+            shipmentChart = new Chart(ctx, { type: 'doughnut', data: { labels: Object.keys(statuses), datasets: [{ data: Object.values(statuses), backgroundColor: ['#FBBF24','#60A5FA','#34D399'], borderColor: '#FFFFFF', borderWidth: 4, }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { position: 'bottom', labels: { padding: 20, usePointStyle: true, pointStyle: 'circle'}}} } });
+        }
+
+        // --- MODAL & DATA FUNCTIONS ---
+        const shipmentModal = document.getElementById('shipmentModal');
+        const shipmentForm = document.getElementById('shipmentForm');
+        const userModal = document.getElementById('userModal');
+        const userForm = document.getElementById('userForm');
+        
+        function showModal(shipmentId = null) {
+            shipmentForm.reset();
+            if (shipmentId) {
+                const shipment = shipmentData.find(s => s.id === shipmentId);
+                document.getElementById('modalTitle').textContent = 'Edit Shipment';
+                document.getElementById('shipmentId').value = shipment.id;
+                document.getElementById('customerName').value = shipment.customerName;
+                document.getElementById('codeWH').value = shipment.codeWH;
+                document.getElementById('cbm').value = shipment.cbm;
+                document.getElementById('gws').value = shipment.gws;
+                document.getElementById('qty').value = shipment.qty;
+                document.getElementById('dateInWH').value = shipment.dateInWH;
+                document.getElementById('etd').value = shipment.etd;
+                document.getElementById('eta').value = shipment.eta;
+                document.getElementById('transportType').value = shipment.transportType;
+                document.getElementById('remark').value = shipment.remark;
+            } else {
+                document.getElementById('modalTitle').textContent = 'New Shipment';
+                document.getElementById('shipmentId').value = '';
+            }
+            shipmentModal.classList.remove('hidden');
+        }
+        function hideModal() { shipmentModal.classList.add('hidden'); }
+
+        function showUserModal(userId = null) {
+            userForm.reset();
+            if (userId) {
+                const user = userData.find(u => u.id === userId);
+                document.getElementById('userModalTitle').textContent = 'Edit User';
+                document.getElementById('userId').value = user.id;
+                document.getElementById('userName').value = user.name;
+                document.getElementById('userEmail').value = user.email;
+                document.getElementById('userRole').value = user.role;
+            } else {
+                document.getElementById('userModalTitle').textContent = 'New User';
+                document.getElementById('userId').value = '';
+            }
+            userModal.classList.remove('hidden');
+        }
+        function hideUserModal() { userModal.classList.add('hidden'); }
+
+        function saveShipment(e) {
+            e.preventDefault();
+            const id = document.getElementById('shipmentId').value;
+            const shipment = {
+                customerName: document.getElementById('customerName').value, codeWH: document.getElementById('codeWH').value,
+                cbm: parseFloat(document.getElementById('cbm').value), gws: parseFloat(document.getElementById('gws').value),
+                qty: document.getElementById('qty').value, dateInWH: document.getElementById('dateInWH').value,
+                etd: document.getElementById('etd').value, eta: document.getElementById('eta').value,
+                transportType: document.getElementById('transportType').value, remark: document.getElementById('remark').value,
+            };
+            if (id) {
+                const index = shipmentData.findIndex(s => s.id == id);
+                shipmentData[index] = { ...shipmentData[index], ...shipment };
+            } else {
+                shipment.id = Date.now();
+                shipment.no = shipmentData.length > 0 ? Math.max(...shipmentData.map(s => s.no)) + 1 : 1;
+                shipmentData.push(shipment);
+            }
+            hideModal();
+            currentPage = 1;
+            renderAll();
+        }
+
+        function saveUser(e) {
+            e.preventDefault();
+            const id = document.getElementById('userId').value;
+            const user = {
+                name: document.getElementById('userName').value,
+                email: document.getElementById('userEmail').value,
+                role: document.getElementById('userRole').value,
+            };
+            if (id) {
+                const index = userData.findIndex(u => u.id == id);
+                userData[index] = { ...userData[index], ...user };
+            } else {
+                user.id = Date.now();
+                user.lastLogin = new Date().toISOString().split('T')[0];
+                userData.push(user);
+            }
+            hideUserModal();
+            renderUserPage();
+        }
+
+        function deleteShipment(shipmentId) {
+            shipmentData = shipmentData.filter(s => s.id !== shipmentId);
+            renderAll();
+        }
+        function deleteUser(userId) {
+            userData = userData.filter(u => u.id !== userId);
+            renderUserPage();
+        }
+
+        // --- NAVIGATION ---
+        function showPage(pageId) {
+            document.querySelectorAll('.page-content').forEach(page => page.classList.add('hidden'));
+            document.getElementById(pageId + '-page').classList.remove('hidden');
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('bg-gray-700', 'text-white');
+                link.classList.add('hover:bg-gray-700', 'hover:text-white');
+                if (link.dataset.page === pageId) {
+                    link.classList.add('bg-gray-700', 'text-white');
+                }
+            });
+        }
+
+        // --- EVENT LISTENERS ---
+        document.addEventListener('DOMContentLoaded', () => {
+            renderAll();
+            // Shipment Listeners
+            document.getElementById('searchInput').addEventListener('input', () => { currentPage = 1; renderShipmentPage(); });
+            document.getElementById('newShipmentBtn').addEventListener('click', () => showModal());
+            document.getElementById('cancelBtn').addEventListener('click', hideModal);
+            shipmentForm.addEventListener('submit', saveShipment);
+            document.getElementById('prevPageBtn').addEventListener('click', () => { if (currentPage > 1) { currentPage--; renderShipmentPage(); } });
+            document.getElementById('nextPageBtn').addEventListener('click', () => {
+                const filteredData = shipmentData.filter(item => item.customerName.toLowerCase().includes(document.getElementById('searchInput').value.toLowerCase()));
+                if (currentPage < Math.ceil(filteredData.length / rowsPerPage)) { currentPage++; renderShipmentPage(); }
+            });
+
+            // User Management Listeners
+            document.getElementById('userSearchInput').addEventListener('input', renderUserPage);
+            document.getElementById('newUserBtn').addEventListener('click', () => showUserModal());
+            document.getElementById('userCancelBtn').addEventListener('click', hideUserModal);
+            userForm.addEventListener('submit', saveUser);
+
+            // Navigation Listener
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', (e) => { e.preventDefault(); showPage(link.dataset.page); });
+            });
+
+            showPage('dashboard');
+        });
+
+    </script>
+</body>
+</html>
